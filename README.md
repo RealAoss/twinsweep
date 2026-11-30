@@ -9,6 +9,17 @@ moves them back.
 
 <p align="center"><img src="packaging/twinsweep.png" width="96" alt=""></p>
 
+![twinsweep showing four groups of duplicate files found in a sample folder, with the copy to keep marked in each group](docs/screenshot-en.png)
+
+## Arabic interface
+
+The interface is available in English and Arabic (العربية), with a
+right-to-left layout in Arabic. It starts in Arabic when your system
+language is Arabic, and the language switch at the top remembers your choice.
+File names, paths and numbers stay left-to-right; numbers use Western digits.
+
+![The same results in the Arabic interface](docs/screenshot-ar.png)
+
 ## How it works
 
 1. **Pick one or more folders.** Options: ignore files smaller than a size
@@ -48,6 +59,10 @@ moves them back.
 
 When you have looked through the moved files and are sure, delete that
 folder yourself.
+
+**Check for updates.** The button at the top asks GitHub for the latest
+release and tells you whether a newer version exists, with a link to its
+release page. It does nothing until you click it.
 
 ## What it does not do
 
@@ -132,11 +147,17 @@ This program will not transfer any information to other networked systems
 unless specifically requested by the user or the person installing or
 operating it.
 
-twinsweep makes no network connections. It reads the folders you choose,
-on this computer only, and writes only the destination folder and its log.
-Scan results stay in memory and are gone when you close the window. The
-list of folders you added may be remembered in the page's local storage, on
-this computer, so it is there next time.
+The only network request twinsweep makes is the update check, and only
+when you click *Check for updates*: one request to
+`https://api.github.com/repos/RealAoss/twinsweep/releases/latest`. It sends
+nothing but the request itself (with the app version in the `User-Agent`
+header, for example `twinsweep/0.2.0`); none of your files, paths or scan
+results. Nothing is sent at start-up.
+
+It reads the folders you choose, on this computer only, and writes only the
+destination folder and its log. Scan results stay in memory and are gone
+when you close the window. The list of folders you added and the interface
+language may be remembered in the page's local storage, on this computer.
 
 ## Uninstall
 

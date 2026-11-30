@@ -154,6 +154,8 @@ class ScanTests(Tree):
             r = api.scan([self.root])
         self.assertEqual([s["path"] for s in r["skipped"]], [self.p_big_new])
         self.assertEqual(r["skipped"][0]["reason"], "permission denied")
+        self.assertEqual(r["skipped"][0]["code"], "os")
+        self.assertEqual(r["skipped"][0]["params"], {"err": "permission denied"})
         big = r["groups"][0]
         self.assertEqual(len(big["files"]), 2)
 
@@ -240,6 +242,7 @@ class MoveTests(Tree):
         u2 = api.undo(dest)  # the folder works too
         self.assertEqual(u2["restored"], 0)
         self.assertEqual({x["reason"] for x in u2["missing"]}, {"already back in place"})
+        self.assertEqual({x["code"] for x in u2["missing"]}, {"already_back"})
 
     def test_chosen_keep_and_skipped_group(self):
         r = api.scan([self.root])
@@ -265,6 +268,9 @@ class MoveTests(Tree):
         self.assertEqual(m["moved"], 1)                          # only the Arabic-named copy
         reasons = {os.path.normcase(s["path"]): s["reason"] for s in m["skipped"]}
         self.assertIn("different content", reasons[os.path.normcase(self.p_big_new)])
+        codes = {os.path.normcase(s["path"]): (s["code"], s["params"]["why"]) for s in m["skipped"]}
+        self.assertEqual(codes[os.path.normcase(self.p_big_new)], ("extra_changed", "content_changed"))
+        self.assertEqual(codes[os.path.normcase(self.p_small2)], ("extra_changed", "size_changed"))
         self.assertIn("different size", reasons[os.path.normcase(self.p_small2)])
         self.assertTrue(os.path.exists(self.p_big_new))
         self.assertTrue(os.path.exists(self.p_small2))
@@ -363,12 +369,39 @@ class MoveTests(Tree):
 class DispatchTests(Tree):
     def test_errors_never_raise(self):
         a = api.Api()
-        self.assertEqual(a.dispatch("nope", []), {"error": "unknown call 'nope'"})
+        self.assertEqual(a.dispatch("nope", []), {"error": "unknown call 'nope'", "code": "unknown_call",
+                                                  "params": {"name": "nope"}})
         self.assertIn("error", a.dispatch("scan", "not a list"))
         self.assertIn("error", a.dispatch("scan", [[os.path.join(self.base, "missing")]]))
         self.assertIn("error", a.dispatch("move_extras", [{}]))           # no scan yet
         self.assertIn("error", a.dispatch("versions", [1, 2, 3]))
-        self.assertEqual(a.dispatch("versions", [])["result"]["twinsweep"], "0.1.0")
+        self.assertEqual(a.dispatch("versions", [])["result"]["twinsweep"], "0.2.0")
+        self.assertEqual(a.dispatch("versions", [1])["code"], "bad_args")
+        self.assertEqual(a.dispatch("versions", "x")["code"], "args_type")
+
+    def test_errors_carry_a_code_and_params(self):
+        a = api.Api()
+        missing = os.path.join(self.base, "missing")
+        out = a.dispatch("scan", [[missing]])
+        self.assertEqual(out["code"], "not_folder")
+        self.assertEqual(out["params"], {"path": missing})
+        self.assertEqual(out["error"], f"not a folder: {missing}")
+        self.assertEqual(a.dispatch("scan", [[]])["code"], "no_folders")
+        self.assertEqual(a.dispatch("move_start", [{}, None])["code"], "scan_first")
+        self.assertEqual(api._item("p", "keep_changed", why="unreadable", err="permission denied")["reason"],
+                         "the copy to keep cannot be read (permission denied); group left alone")
+
+    def test_background_error_carries_a_code(self):
+        a = api.Api()
+        job = a.dispatch("undo_start", [os.path.join(self.base, "nothing.json")])["result"]["job"]
+        for _ in range(200):
+            s = a.dispatch("job_status", [job])["result"]
+            if s["state"] != "running":
+                break
+            time.sleep(0.02)
+        self.assertEqual(s["state"], "error")
+        self.assertEqual(s["code"], "log_missing")
+        self.assertIn("path", s["params"])
 
     def test_background_scan_move_undo(self):
         a = api.Api()

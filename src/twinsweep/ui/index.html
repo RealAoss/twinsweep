@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,23 +18,27 @@
   html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink); display: flex; flex-direction: column;
          font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Tahoma, "Geeza Pro", "Noto Sans Arabic", sans-serif; }
+  html[dir="rtl"] body { font-size: 15.5px; }
   header { background: var(--side); border-bottom: 1px solid var(--line); padding: 10px 24px;
            display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-  header .brand { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
+  header .brand { font-size: 21px; font-weight: 700; letter-spacing: -.01em; direction: ltr; }
   header .brand span { color: var(--accent); }
   header nav { display: flex; gap: 4px; }
-  header nav button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 9px; display: flex; flex-direction: column; line-height: 1.25; }
+  header nav button { all: unset; cursor: pointer; padding: 7px 12px; border-radius: 9px; font-weight: 600; font-size: 14px; }
   header nav button:hover { background: var(--card); }
   header nav button.on { background: var(--card); box-shadow: inset 0 -3px 0 var(--accent); }
-  header nav button b { font-weight: 600; font-size: 14px; }
-  header nav button small { color: var(--muted); font-size: 12px; }
-  header .foot { margin-left: auto; color: var(--muted); font-size: 12px; }
+  header nav button:focus-visible { outline: 2px solid var(--accent); }
+  header .tools { margin-inline-start: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header .foot { color: var(--muted); font-size: 12px; }
+  header select { width: auto; padding: 4px 8px; font-size: 13px; background: var(--card); }
+  .upd { background: var(--card); border-bottom: 1px solid var(--line); padding: 7px 24px; font-size: 13px; }
+  .upd:empty { display: none; }
+  .upd a { color: var(--accent); font-weight: 600; cursor: pointer; }
   main { flex: 1; overflow-y: auto; padding: 24px 28px 48px; }
   section { display: none; max-width: 940px; margin: 0 auto; }
   section.on { display: block; }
   h1 { font-size: 24px; margin: 0 0 2px; }
   .sub { color: var(--muted); margin: 0 0 18px; }
-  .sub .ar { display: block; margin-top: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
   .card h2 { font-size: 15px; margin: 0 0 12px; }
   label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
@@ -56,10 +60,10 @@
   .err { color: var(--bad); margin-top: 10px; }
   .folders { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
   .folder { display: flex; align-items: center; gap: 8px; background: var(--chip); border-radius: 9px; padding: 6px 10px; }
-  .folder span { flex: 1; word-break: break-all; font-size: 14px; }
+  .folder span { flex: 1; word-break: break-all; font-size: 14px; text-align: start; }
   .folder button { all: unset; cursor: pointer; color: var(--muted); padding: 0 6px; font-size: 18px; line-height: 1; }
   .folder button:hover { color: var(--bad); }
-  .opts { display: grid; grid-template-columns: 180px 1fr; gap: 6px 22px; align-items: start; margin-top: 12px; }
+  .opts { display: grid; grid-template-columns: 200px 1fr; gap: 6px 22px; align-items: start; margin-top: 12px; }
   .meter { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); margin: 8px 0 4px; }
   .meter i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
   .current { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -72,28 +76,32 @@
   .group.off { opacity: .55; }
   .ghead { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: var(--bg); flex-wrap: wrap; }
   .ghead label.check { margin: 0; }
-  .ghead .size { margin-left: auto; font-size: 13px; color: var(--muted); }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { text-align: left; padding: 6px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  .ghead .size { margin-inline-start: auto; font-size: 13px; color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; table-layout: fixed; }
+  col.c-date { width: 170px; } col.c-act { width: 120px; }
+  th, td { text-align: start; padding: 6px 10px; border-top: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 500; font-size: 12px; }
   td.path { word-break: break-all; }
   td.path small { display: block; color: var(--muted); font-size: 12px; }
   td.nowrap { white-space: nowrap; }
   tr.kept td { background: var(--keep); }
-  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; margin-left: 6px;
-           background: var(--accent); color: var(--accent-ink); vertical-align: 1px; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; margin-inline-start: 6px;
+           background: var(--accent); color: var(--accent-ink); vertical-align: 1px; word-break: normal; }
   .badge.move { background: transparent; color: var(--muted); border: 1px solid var(--line); }
   details { margin-top: 10px; font-size: 14px; }
   details summary { cursor: pointer; color: var(--muted); }
   details li { word-break: break-all; }
   .confirm { border: 2px solid var(--accent); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
   .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .ltr { direction: ltr; unicode-bidi: isolate; }
   @media (max-width: 760px) {
-    header { padding: 8px 14px; } header .foot { display: none; }
+    header { padding: 8px 14px; gap: 10px; } header .foot { display: none; }
+    .upd { padding: 7px 14px; }
     main { padding: 16px 14px 40px; }
     .tiles { grid-template-columns: repeat(2, 1fr); }
     .opts { grid-template-columns: 1fr; }
     td.nowrap { white-space: normal; }
+    col.c-date { width: 120px; } col.c-act { width: 96px; }
   }
 </style>
 </head>
@@ -101,74 +109,82 @@
 <header>
   <div class="brand"><span>twin</span>sweep</div>
   <nav id="nav">
-    <button data-tab="find" class="on"><b>Find duplicates</b><small>الملفات المكررة</small></button>
-    <button data-tab="undo"><b>Undo a move</b><small>تراجع</small></button>
+    <button data-tab="find" class="on" data-i18n="nav.find">Find duplicates</button>
+    <button data-tab="undo" data-i18n="nav.undo">Undo a move</button>
   </nav>
-  <div class="foot">Works offline. Never deletes a file. <span id="ver"></span></div>
+  <div class="tools">
+    <div class="foot"><span data-i18n="tagline">Works offline. Never deletes a file.</span> <bdi id="ver"></bdi></div>
+    <select id="lang" aria-label="Language / اللغة">
+      <option value="en">English</option>
+      <option value="ar" lang="ar">العربية</option>
+    </select>
+    <button class="btn small" id="upd-btn" data-i18n="upd.btn">Check for updates</button>
+  </div>
 </header>
+<div class="upd" id="upd" role="status"></div>
 
 <main>
   <!-- FIND -->
   <section id="find" class="on">
-    <h1>Find duplicate files</h1>
-    <p class="sub">Finds files with exactly the same content, even under different names, and moves the extra copies into one folder you can review. Nothing is deleted.<span dir="rtl" class="ar">اعثر على الملفات المكررة وانقل النسخ الزائدة جانباً بأمان.</span></p>
+    <h1 data-i18n="find.title">Find duplicate files</h1>
+    <p class="sub" data-i18n="find.sub">Finds files with exactly the same content, even under different names, and moves the extra copies into one folder you can review. Nothing is deleted.</p>
 
     <div class="card">
-      <h2>1 · Folders to scan</h2>
+      <h2 data-i18n="step1">1 · Folders to scan</h2>
       <div class="folders" id="folders"></div>
       <div class="row">
-        <div><label for="f-path" id="f-label">Folder path</label><input id="f-path" dir="auto" placeholder="for example C:\Users\you\Pictures or /Users/you/Pictures"></div>
-        <div class="narrow"><button class="btn" id="f-add">Add</button></div>
-        <div class="narrow" id="f-pick-wrap" hidden><button class="btn primary" id="f-pick">Choose folder…</button></div>
+        <div><label for="f-path" data-i18n="f.label">Folder path</label><input id="f-path" dir="auto" data-i18n-ph="f.ph"></div>
+        <div class="narrow"><button class="btn" id="f-add" data-i18n="f.add">Add</button></div>
+        <div class="narrow" id="f-pick-wrap" hidden><button class="btn primary" id="f-pick" data-i18n="f.pick">Choose folder…</button></div>
       </div>
       <div class="note" id="f-hint"></div>
       <div class="opts">
         <div>
-          <label for="o-min">Ignore files smaller than (KB)</label>
-          <input id="o-min" type="number" min="0" step="1" value="1">
+          <label for="o-min" data-i18n="o.min">Ignore files smaller than (KB)</label>
+          <input id="o-min" type="number" min="0" step="1" value="1" dir="ltr">
         </div>
         <div>
-          <label class="check"><input type="checkbox" id="o-hidden"><span>Include hidden files<small>Names starting with a dot, and files Windows marks hidden.</small></span></label>
-          <label class="check"><input type="checkbox" id="o-system" checked><span>Skip system and tool folders<small id="o-system-list"></small></span></label>
-          <label class="check"><input type="checkbox" id="o-online" checked><span>Skip online-only cloud files (Windows)<small>Reading an online-only OneDrive file would download it.</small></span></label>
+          <label class="check"><input type="checkbox" id="o-hidden"><span><span data-i18n="o.hidden">Include hidden files</span><small data-i18n="o.hidden.note">Names starting with a dot, and files Windows marks hidden.</small></span></label>
+          <label class="check"><input type="checkbox" id="o-system" checked><span><span data-i18n="o.system">Skip system and tool folders</span><small id="o-system-list"></small></span></label>
+          <label class="check"><input type="checkbox" id="o-online" checked><span><span data-i18n="o.online">Skip online-only cloud files (Windows)</span><small data-i18n="o.online.note">Reading an online-only OneDrive file would download it.</small></span></label>
         </div>
       </div>
       <div class="row" style="margin-top:14px;align-items:center">
-        <div class="narrow"><button class="btn primary" id="scan">Scan for duplicates</button></div>
-        <div class="narrow"><button class="btn" id="cancel" hidden>Cancel</button></div>
+        <div class="narrow"><button class="btn primary" id="scan" data-i18n="scan">Scan for duplicates</button></div>
+        <div class="narrow"><button class="btn" id="cancel" hidden data-i18n="cancel">Cancel</button></div>
         <div id="scan-msg" class="muted"></div>
       </div>
       <div id="progress" hidden>
         <div class="meter"><i id="bar"></i></div>
-        <div class="current" id="current"></div>
+        <div class="current" id="current" dir="auto"></div>
       </div>
-      <div id="scan-err" class="err"></div>
+      <div id="scan-err"></div>
     </div>
 
     <div class="card" id="results" hidden>
-      <h2>2 · Duplicates</h2>
+      <h2 data-i18n="step2">2 · Duplicates</h2>
       <div class="tiles">
-        <div class="tile"><b id="t-files">0</b><span>files scanned</span></div>
-        <div class="tile"><b id="t-groups">0</b><span>groups of duplicates</span></div>
-        <div class="tile"><b id="t-extra">0</b><span>extra copies</span></div>
-        <div class="tile"><b id="t-wasted">0</b><span>wasted space</span></div>
+        <div class="tile"><b id="t-files">0</b><span data-i18n="tile.files">files scanned</span></div>
+        <div class="tile"><b id="t-groups">0</b><span data-i18n="tile.groups">groups of duplicates</span></div>
+        <div class="tile"><b id="t-extra">0</b><span data-i18n="tile.extra">extra copies</span></div>
+        <div class="tile"><b id="t-wasted">0</b><span data-i18n="tile.wasted">wasted space</span></div>
       </div>
       <div class="note" id="ignored"></div>
       <div id="skipped"></div>
-      <div class="rule" id="rule"></div>
-      <div class="note">Choose another copy to keep with its button. Untick a group to leave it alone.</div>
+      <div class="rule" data-i18n="rule">twinsweep keeps the oldest copy (earliest modified date). If two are equally old, it keeps the one with the shorter path, then the first from A to Z.</div>
+      <div class="note" data-i18n="choose.note">Choose another copy to keep with its button. Untick a group to leave it alone.</div>
       <div id="groups"></div>
       <div id="more" style="margin-top:12px"></div>
     </div>
 
     <div class="card" id="mover" hidden>
-      <h2>3 · Move extras aside</h2>
+      <h2 data-i18n="step3">3 · Move extras aside</h2>
       <div class="row">
-        <div><label for="m-dest">Move the extra copies into this folder</label><input id="m-dest" dir="auto"></div>
-        <div class="narrow" id="m-pick-wrap" hidden><button class="btn" id="m-pick">Choose…</button></div>
+        <div><label for="m-dest" data-i18n="m.label">Move the extra copies into this folder</label><input id="m-dest" dir="auto"></div>
+        <div class="narrow" id="m-pick-wrap" hidden><button class="btn" id="m-pick" data-i18n="m.pick">Choose…</button></div>
       </div>
-      <div class="note">Their folder structure is recreated inside it, and a <code>twinsweep-log.json</code> there lists every original path, new path and SHA-256, so the move can be undone. Each file is checked again just before it moves; a file that changed since the scan stays where it is.</div>
-      <div style="margin-top:12px"><button class="btn primary" id="m-go">Move extras aside</button></div>
+      <div class="note" data-i18n-html="m.note"></div>
+      <div style="margin-top:12px"><button class="btn primary" id="m-go" data-i18n="m.go">Move extras aside</button></div>
       <div id="m-confirm"></div>
       <div id="m-out"></div>
     </div>
@@ -176,31 +192,270 @@
 
   <!-- UNDO -->
   <section id="undo">
-    <h1>Undo a move</h1>
-    <p class="sub">Move files back to where they were, using the <code>twinsweep-log.json</code> in the folder they were moved to. A file whose original place is taken again is left where it is and listed.<span dir="rtl" class="ar">أرجع الملفات إلى أماكنها الأصلية من ملف السجل.</span></p>
+    <h1 data-i18n="undo.title">Undo a move</h1>
+    <p class="sub" data-i18n-html="undo.sub"></p>
     <div class="card">
       <div class="row">
-        <div><label for="u-path">Log file (or the folder that holds it)</label><input id="u-path" dir="auto"></div>
-        <div class="narrow" id="u-pick-wrap" hidden><button class="btn" id="u-pick">Choose log…</button></div>
+        <div><label for="u-path" data-i18n="u.label">Log file (or the folder that holds it)</label><input id="u-path" dir="auto"></div>
+        <div class="narrow" id="u-pick-wrap" hidden><button class="btn" id="u-pick" data-i18n="u.pick">Choose log…</button></div>
       </div>
-      <div style="margin-top:12px"><button class="btn primary" id="u-go">Move files back</button></div>
+      <div style="margin-top:12px"><button class="btn primary" id="u-go" data-i18n="u.go">Move files back</button></div>
       <div id="u-out"></div>
     </div>
   </section>
 </main>
 
 <script>
-const TOKEN = document.querySelector('meta[name="twinsweep-token"]').content;
+// ---------------------------------------------------------------------------
+// Translations. Plural entries are objects keyed by Intl.PluralRules category.
+// ---------------------------------------------------------------------------
+const T = {
+  en: {
+    "nav.find": "Find duplicates", "nav.undo": "Undo a move",
+    "tagline": "Works offline. Never deletes a file.",
+    "upd.btn": "Check for updates", "upd.checking": "Checking for updates…",
+    "upd.current": "You have the latest version ({v}).",
+    "upd.newer": "Version {v} is available (you have {cur}).", "upd.open": "Open the release page",
+    "upd.offline": "Could not check for updates: no connection to GitHub.",
+    "upd.rate_limited": "Could not check for updates: GitHub is limiting requests right now. Try again later.",
+    "upd.no_release": "Could not check for updates: no release is published yet.",
+    "upd.bad_response": "Could not check for updates: GitHub gave an unexpected answer.",
+    "find.title": "Find duplicate files",
+    "find.sub": "Finds files with exactly the same content, even under different names, and moves the extra copies into one folder you can review. Nothing is deleted.",
+    "step1": "1 · Folders to scan", "f.label": "Folder path", "f.ph": "for example D:\\Photos or /Volumes/Backup/Photos",
+    "f.add": "Add", "f.pick": "Choose folder…", "f.none": "No folder yet.", "f.remove": "Remove",
+    "f.hint.window": "Choose a folder, or type or paste its path. Add as many as you like.",
+    "f.hint.browser": "In the browser there is no folder picker: type or paste a folder path, then Add. Add as many as you like.",
+    "o.min": "Ignore files smaller than (KB)", "o.hidden": "Include hidden files",
+    "o.hidden.note": "Names starting with a dot, and files Windows marks hidden.",
+    "o.system": "Skip system and tool folders", "o.system.list": "{list}, and earlier twinsweep-moved folders.",
+    "o.online": "Skip online-only cloud files (Windows)", "o.online.note": "Reading an online-only OneDrive file would download it.",
+    "scan": "Scan for duplicates", "cancel": "Cancel", "cancelled": "Cancelled.", "done.in": "Done in {s} s.",
+    "phase.starting": "Starting", "phase.listing files": "Listing files", "phase.quick check": "Comparing the first 64 KB",
+    "phase.full check": "Comparing full contents (SHA-256)", "phase.moving": "Checking and moving", "phase.moving back": "Moving back",
+    "phase.done": "Finishing",
+    "prog.found": "{files} found", "prog.of": "{done} of {total}", "prog.read": "{b} read",
+    "step2": "2 · Duplicates", "tile.files": "files scanned", "tile.groups": "groups of duplicates",
+    "tile.extra": "extra copies", "tile.wasted": "wasted space",
+    "ign.title": "Not compared: {list}.", "ign.item": "{n} {label}",
+    "ign.hidden": "hidden", "ign.small": "smaller than the minimum", "ign.empty": "empty",
+    "ign.links": "links or junctions (not followed)", "ign.system_folders": "system or tool folders",
+    "ign.online_only": "online-only cloud files", "ign.hard_links": "extra names of the same file (hard links)",
+    "skipped": { one: "{n} item could not be read and was skipped", other: "{n} items could not be read and were skipped" },
+    "and.more": "and {n} more",
+    "rule": "twinsweep keeps the oldest copy (earliest modified date). If two are equally old, it keeps the one with the shorter path, then the first from A to Z.",
+    "choose.note": "Choose another copy to keep with its button. Untick a group to leave it alone.",
+    "none.found": "No duplicates found.",
+    "copies": { one: "{n} copy", other: "{n} copies" },
+    "g.size": "{each} each · {wasted} wasted", "th.file": "File", "th.modified": "Modified",
+    "badge.keep": "keep", "badge.move": "move aside", "keep.this": "Keep this",
+    "more.btn": "Show {n} more groups", "more.shown": "{a} of {b} shown",
+    "step3": "3 · Move extras aside", "m.label": "Move the extra copies into this folder", "m.pick": "Choose…",
+    "m.note": "Their folder structure is recreated inside it, and a <code>twinsweep-log.json</code> there lists every original path, new path and SHA-256, so the move can be undone. Each file is checked again just before it moves; a file that changed since the scan stays where it is.",
+    "m.go": "Move extras aside", "m.none": "Every group is unticked: nothing to move.",
+    "m.confirm": { one: "Move <b>{n} file</b> ({size}) into {dest}?", other: "Move <b>{n} files</b> ({size}) into {dest}?" },
+    "m.confirm.note": "Nothing is deleted, and the log there lets you undo it.",
+    "m.yes": { one: "Yes, move {n} file", other: "Yes, move {n} files" }, "m.no": "Not now",
+    "m.done": { one: "Moved {n} file ({size}).", other: "Moved {n} files ({size})." },
+    "m.log": "Log: {path}",
+    "m.after": "Review the folder, then delete it yourself when you are sure. To undo, use the Undo tab with the log above. Scan again before moving more.",
+    "list.notmoved": { one: "{n} file was not moved", other: "{n} files were not moved" },
+    "list.conflicts": { one: "{n} file was left in the log folder (conflict)", other: "{n} files were left in the log folder (conflict)" },
+    "list.missing": { one: "{n} file was not found", other: "{n} files were not found" },
+    "list.errors": { one: "{n} file failed", other: "{n} files failed" },
+    "undo.title": "Undo a move",
+    "undo.sub": "Move files back to where they were, using the <code>twinsweep-log.json</code> in the folder they were moved to. A file whose original place is taken again is left where it is and listed.",
+    "u.label": "Log file (or the folder that holds it)", "u.pick": "Choose log…", "u.go": "Move files back",
+    "u.busy": "Moving files back…",
+    "u.done": { one: "{n} file moved back.", other: "{n} files moved back." },
+    "start.err": "Could not start: {err}", "http": "The app answered {status}.",
+    "bytes": { one: "{n} byte", other: "{n} bytes" }, "units": ["bytes", "KB", "MB", "GB", "TB"],
+  },
+  ar: {
+    "nav.find": "البحث عن المكرر", "nav.undo": "التراجع عن نقل",
+    "tagline": "يعمل دون إنترنت، ولا يحذف أي ملف.",
+    "upd.btn": "التحقق من وجود تحديث", "upd.checking": "جارٍ التحقق من وجود تحديث…",
+    "upd.current": "لديك أحدث إصدار ({v}).",
+    "upd.newer": "يتوفر الإصدار {v} (لديك {cur}).", "upd.open": "افتح صفحة الإصدار",
+    "upd.offline": "تعذّر التحقق من وجود تحديث: لا يوجد اتصال بـ GitHub.",
+    "upd.rate_limited": "تعذّر التحقق من وجود تحديث: يحدّ GitHub من الطلبات الآن. حاول لاحقاً.",
+    "upd.no_release": "تعذّر التحقق من وجود تحديث: لم يُنشر أي إصدار بعد.",
+    "upd.bad_response": "تعذّر التحقق من وجود تحديث: وصل من GitHub ردّ غير متوقع.",
+    "find.title": "البحث عن الملفات المكررة",
+    "find.sub": "يعثر على الملفات المتطابقة في محتواها تماماً، حتى لو اختلفت أسماؤها، وينقل النسخ الزائدة إلى مجلد واحد يمكنك مراجعته. لا يُحذف أي شيء.",
+    "step1": "1 · المجلدات المراد فحصها", "f.label": "مسار المجلد", "f.ph": "مثلاً D:\\Photos أو /Volumes/Backup/Photos",
+    "f.add": "إضافة", "f.pick": "اختيار مجلد…", "f.none": "لم تُضف أي مجلد بعد.", "f.remove": "إزالة",
+    "f.hint.window": "اختر مجلداً، أو اكتب مساره أو الصقه. أضف ما تشاء من المجلدات.",
+    "f.hint.browser": "لا يتوفر منتقي المجلدات في المتصفح: اكتب مسار المجلد أو الصقه، ثم اضغط «إضافة». أضف ما تشاء من المجلدات.",
+    "o.min": "تجاهل الملفات الأصغر من (كيلوبايت)", "o.hidden": "تضمين الملفات المخفية",
+    "o.hidden.note": "الأسماء التي تبدأ بنقطة، والملفات التي يعدّها Windows مخفية.",
+    "o.system": "تخطّي مجلدات النظام والأدوات", "o.system.list": "{list}، ومجلدات twinsweep-moved السابقة.",
+    "o.online": "تخطّي ملفات السحابة غير المنزّلة (Windows)", "o.online.note": "قراءة ملف OneDrive غير منزّل تعني تنزيله.",
+    "scan": "ابحث عن المكرر", "cancel": "إلغاء", "cancelled": "أُلغيت العملية.", "done.in": "اكتمل في {s} ثانية.",
+    "phase.starting": "جارٍ البدء", "phase.listing files": "جارٍ حصر الملفات", "phase.quick check": "مقارنة أول 64 كيلوبايت",
+    "phase.full check": "مقارنة المحتوى كاملاً (SHA-256)", "phase.moving": "التحقق والنقل", "phase.moving back": "الإرجاع",
+    "phase.done": "جارٍ الإنهاء",
+    "prog.found": "عُثر على {files}", "prog.of": "{done} من {total}", "prog.read": "قُرئ {b}",
+    "step2": "2 · الملفات المكررة", "tile.files": "ملفات مفحوصة", "tile.groups": "مجموعات مكررة",
+    "tile.extra": "نسخ زائدة", "tile.wasted": "مساحة مهدرة",
+    "ign.title": "لم تُقارَن: {list}.", "ign.item": "{label} ({n})",
+    "ign.hidden": "مخفية", "ign.small": "أصغر من الحد الأدنى", "ign.empty": "فارغة",
+    "ign.links": "روابط أو نقاط وصل (لا تُتبع)", "ign.system_folders": "مجلدات نظام أو أدوات",
+    "ign.online_only": "ملفات سحابية غير منزّلة", "ign.hard_links": "أسماء إضافية للملف نفسه (روابط ثابتة)",
+    "skipped": { zero: "لم يُتخطَّ أي عنصر", one: "تعذّرت قراءة عنصر واحد فتُخطّي", two: "تعذّرت قراءة عنصرين فتُخطّيا",
+                 few: "تعذّرت قراءة {n} عناصر فتُخطّيت", many: "تعذّرت قراءة {n} عنصراً فتُخطّيت", other: "تعذّرت قراءة {n} عنصر فتُخطّيت" },
+    "and.more": "وغيرها: {n}",
+    "rule": "يحتفظ twinsweep بأقدم نسخة (أقدم تاريخ تعديل). وإذا تساوت نسختان في القِدم، يحتفظ بصاحبة المسار الأقصر، ثم بالأولى أبجدياً.",
+    "choose.note": "لاختيار نسخة أخرى للاحتفاظ بها، اضغط الزر بجانبها. ألغِ تحديد المجموعة لتركها كما هي.",
+    "none.found": "لم يُعثر على ملفات مكررة.",
+    "copies": { zero: "لا نسخ", one: "نسخة واحدة", two: "نسختان", few: "{n} نسخ", many: "{n} نسخة", other: "{n} نسخة" },
+    "g.size": "{each} للنسخة · {wasted} مهدرة", "th.file": "الملف", "th.modified": "آخر تعديل",
+    "badge.keep": "يُحتفظ به", "badge.move": "يُنقل جانباً", "keep.this": "احتفظ بهذه",
+    "more.btn": "عرض المزيد ({n})", "more.shown": "معروض {a} من {b}",
+    "step3": "3 · نقل النسخ الزائدة جانباً", "m.label": "انقل النسخ الزائدة إلى هذا المجلد", "m.pick": "اختيار…",
+    "m.note": "تُعاد بنية مجلداتها داخله، ويسجّل ملف <code dir=\"ltr\">twinsweep-log.json</code> هناك المسار الأصلي والمسار الجديد وبصمة SHA-256 لكل ملف، فيمكن التراجع عن النقل. يُفحص كل ملف مجدداً قبل نقله مباشرة، والملف الذي تغيّر منذ الفحص يبقى في مكانه.",
+    "m.go": "نقل النسخ الزائدة", "m.none": "كل المجموعات غير محددة: لا شيء لنقله.",
+    "m.confirm": { zero: "لا ملفات لنقلها.", one: "نقل <b>ملف واحد</b> ({size}) إلى {dest}؟", two: "نقل <b>ملفين</b> ({size}) إلى {dest}؟",
+                   few: "نقل <b>{n} ملفات</b> ({size}) إلى {dest}؟", many: "نقل <b>{n} ملفاً</b> ({size}) إلى {dest}؟", other: "نقل <b>{n} ملف</b> ({size}) إلى {dest}؟" },
+    "m.confirm.note": "لن يُحذف شيء، والسجل هناك يتيح لك التراجع.",
+    "m.yes": "نعم، انقلها", "m.no": "ليس الآن",
+    "m.done": { zero: "لم يُنقل أي ملف.", one: "نُقل ملف واحد ({size}).", two: "نُقل ملفان ({size}).",
+                few: "نُقلت {n} ملفات ({size}).", many: "نُقل {n} ملفاً ({size}).", other: "نُقل {n} ملف ({size})." },
+    "m.log": "السجل: {path}",
+    "m.after": "راجع المجلد، ثم احذفه بنفسك حين تتأكد. للتراجع، استخدم «التراجع عن نقل» مع السجل أعلاه. أعد الفحص قبل نقل المزيد.",
+    "list.notmoved": "ملفات لم تُنقل: {n}",
+    "list.conflicts": "ملفات بقيت في مجلد السجل بسبب تعارض: {n}",
+    "list.missing": "ملفات لم يُعثر عليها: {n}",
+    "list.errors": "ملفات تعذّر إرجاعها: {n}",
+    "undo.title": "التراجع عن نقل",
+    "undo.sub": "يُرجع الملفات إلى أماكنها الأصلية باستخدام ملف <code dir=\"ltr\">twinsweep-log.json</code> الموجود في المجلد الذي نُقلت إليه. وإذا شغل ملفٌ آخر المكان الأصلي، يبقى الملف حيث هو ويظهر في القائمة.",
+    "u.label": "ملف السجل (أو المجلد الذي يحتويه)", "u.pick": "اختيار السجل…", "u.go": "إرجاع الملفات",
+    "u.busy": "جارٍ إرجاع الملفات…",
+    "u.done": { zero: "لم يُرجَع أي ملف.", one: "أُعيد ملف واحد إلى مكانه.", two: "أُعيد ملفان إلى مكانهما.",
+                few: "أُعيدت {n} ملفات إلى أماكنها.", many: "أُعيد {n} ملفاً إلى أماكنها.", other: "أُعيد {n} ملف إلى أماكنها." },
+    "start.err": "تعذّر بدء التشغيل: {err}", "http": "ردّ التطبيق بالرمز {status}.",
+    "bytes": { other: "{n} بايت" }, "units": ["بايت", "كيلوبايت", "ميغابايت", "غيغابايت", "تيرابايت"],
+    // errors from Python, by code
+    "e.options_type": "الخيارات غير صالحة.", "e.unknown_option": "خيار غير معروف: {name}",
+    "e.min_size_int": "يجب أن يكون الحد الأدنى للحجم عدداً صحيحاً.", "e.min_size_negative": "لا يمكن أن يكون الحد الأدنى للحجم سالباً.",
+    "e.folders_type": "يجب أن تكون المجلدات قائمة مسارات.", "e.not_folder": "ليس مجلداً: {path}",
+    "e.no_folders": "أضف مجلداً واحداً على الأقل لفحصه.", "e.scan_first": "افحص أولاً: لا توجد ملفات مكررة لنقلها.",
+    "e.choices_type": "اختيارات الاحتفاظ غير صالحة.", "e.keep_not_in_group": "الملف المراد الاحتفاظ به ليس في المجموعة {group}.",
+    "e.all_left_alone": "كل المجموعات متروكة كما هي: لا شيء لنقله.", "e.dest_is_file": "الوجهة ملف وليست مجلداً: {path}",
+    "e.log_exists": "في هذا المجلد ملف twinsweep-log.json من نقل سابق؛ اختر مجلداً آخر كي يبقى ذلك السجل.",
+    "e.dest_create": "تعذّر إنشاء مجلد الوجهة: {err}", "e.log_missing": "لا يوجد سجل في {path}",
+    "e.log_unreadable": "تعذّرت قراءة السجل: {err}", "e.not_a_log": "هذا ليس سجلاً من twinsweep.",
+    "e.busy": "ما زالت مهمة أخرى قيد التشغيل: انتظرها أو ألغِها.", "e.unknown_task": "هذه المهمة غير معروفة (ربما أُعيد تشغيل التطبيق).",
+    "e.bad_url": "لا يمكن فتح إلا صفحة إصدارات twinsweep.", "e.unknown_call": "طلب غير معروف: {name}",
+    "e.args_type": "يجب أن تكون المعاملات قائمة.", "e.bad_args": "معاملات غير صالحة لـ {name}: {err}",
+    "e.internal": "خطأ داخلي: {err}",
+    // reasons a file was skipped or left in place
+    "r.os": "{err}", "r.folder_unreadable": "تعذّر فتح المجلد: {err}", "r.changed_during_scan": "تغيّر أثناء الفحص",
+    "r.keep_changed": "النسخة المحتفظ بها {why}؛ تُركت المجموعة كما هي", "r.extra_changed": "لم يُنقل: {why}",
+    "r.target_exists": "لم يُنقل: يوجد شيء بالفعل في {target}",
+    "r.copied_not_removed": "نُسخ إلى {target}، لكن تعذّرت إزالة الأصل: {err}", "r.move_failed": "لم يُنقل: {err}",
+    "r.entry_incomplete": "أحد إدخالات السجل ناقص", "r.entry_outside": "يشير إدخال السجل إلى خارج مجلده؛ تم تجاهله",
+    "r.never_removed": "لم يُزَل الأصل أصلاً (نسخ فقط)؛ لا شيء للتراجع عنه", "r.already_back": "عاد إلى مكانه بالفعل",
+    "r.not_found_at": "غير موجود في {target}", "r.original_taken": "يوجد ملف بالفعل في المسار الأصلي؛ تُرك حيث هو",
+    "w.gone": "لم يعد موجوداً", "w.uncheckable": "تعذّر فحصه ({err})", "w.not_file": "لم يعد ملفاً عادياً",
+    "w.size_changed": "تغيّر منذ الفحص (حجم مختلف)", "w.content_changed": "تغيّر منذ الفحص (محتوى مختلف)",
+    "w.unreadable": "تعذّرت قراءته ({err})",
+    "os.permission denied": "رُفض الإذن", "os.not found": "غير موجود",
+  },
+};
+
+let LANG = "en";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const bdi = s => `<bdi dir="auto">${esc(s)}</bdi>`;
+const num = n => Number(n).toLocaleString("en-US");          // Western digits in both languages
+const raw = k => (k in T[LANG] ? T[LANG][k] : T.en[k]);
+function fill(s, p, html) {
+  return String(s).replace(/\{(\w+)\}/g, (m, k) => {
+    if (!p || !(k in p)) return m;
+    const v = p[k];
+    return html && !(v && v.safe) ? bdi(v) : (v && v.safe ? v.safe : String(v));
+  });
+}
+// t(): plain text; h(): HTML with every parameter escaped and isolated (paths stay left-to-right).
+const t = (k, p) => fill(raw(k), p, false);
+const h = (k, p) => fill(raw(k), p, true);
+const safe = html => ({ safe: html, toString() { return html; } });
+function pick(k, n) {
+  const v = raw(k);
+  if (typeof v === "string") return v;
+  const cat = new Intl.PluralRules(LANG).select(n);
+  return v[cat] ?? v.other;
+}
+// plural form, number formatted with Western digits
+const pt = (k, n, p) => fill(pick(k, n), { n: num(n), ...(p || {}) }, false);
+const ph = (k, n, p) => fill(pick(k, n), { n: safe(num(n)), ...(p || {}) }, true);
+
+function bytes(n) {
+  const u = raw("units"); let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return i === 0 ? pt("bytes", n) : `${n.toFixed(n < 10 ? 2 : 1)} ${u[i]}`;
+}
+function when(mtime) {
+  const loc = LANG === "ar" ? "ar-u-nu-latn" : "en-GB";
+  try {
+    return new Intl.DateTimeFormat(loc, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      .format(new Date(mtime * 1000));
+  } catch (_) { return new Date(mtime * 1000).toISOString().slice(0, 16).replace("T", " "); }
+}
+const osText = err => (LANG === "en" ? String(err ?? "") : (raw("os." + err) ?? String(err ?? "")));
+// a skipped/refused file: translated reason, HTML
+function reasonHtml(s) {
+  if (LANG === "en" || !s.code || !raw("r." + s.code)) return esc(s.reason);
+  const p = { ...(s.params || {}) };
+  if ("err" in p) p.err = osText(p.err);
+  if (p.why) p.why = safe(esc(fill(raw("w." + p.why) || p.why, { err: p.err }, false)));
+  return h("r." + s.code, p);
+}
+// an error from Python: translated by code when there is a translation, HTML
+function errHtml(e) {
+  if (LANG !== "en" && e.code && raw("e." + e.code)) {
+    const p = { ...(e.params || {}) };
+    if ("err" in p) p.err = osText(p.err);
+    return h("e." + e.code, p);
+  }
+  return esc(e.message);
+}
+
+// Screens that are drawn from data re-render when the language changes.
+const views = {};
+function view(id, fn) { views[id] = fn; $(id).innerHTML = fn ? fn() : ""; }
+function redrawViews() { for (const id in views) if (views[id]) $(id).innerHTML = views[id](); }
+
+const remember = (k, v) => { try { localStorage.setItem("twinsweep." + k, v); } catch (_) {} };
+const recall = k => { try { return localStorage.getItem("twinsweep." + k); } catch (_) { return null; } };
+
+let defaultsInfo = null;
+function setLang(lang) {
+  LANG = lang === "ar" ? "ar" : "en";
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+  $("lang").value = LANG;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-html]").forEach(el => el.innerHTML = raw(el.dataset.i18nHtml));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  $("f-hint").textContent = t(inWindow() ? "f.hint.window" : "f.hint.browser");
+  if (defaultsInfo) $("o-system-list").innerHTML = h("o.system.list", { list: safe(`<span class="ltr">${esc(defaultsInfo.system_folders.join(", "))}</span>`) });
+  drawFolders(false);
+  if (scanResult) drawResults(true);
+  if (lastProgress) showProgress(lastProgress);
+  redrawViews();
+  bindConfirm();
+}
+$("lang").onchange = () => { setLang($("lang").value); remember("lang", LANG); };
+
+// ---------------------------------------------------------------------------
+// Bridge
+// ---------------------------------------------------------------------------
+const TOKEN = document.querySelector('meta[name="twinsweep-token"]').content;
 const inWindow = () => !!(window.pywebview && window.pywebview.api);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : (many || one + "s")}`;
-function bytes(n) {
-  const u = ["bytes", "KB", "MB", "GB", "TB"]; let i = 0;
-  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
-  return i === 0 ? `${n} bytes` : `${n.toFixed(n < 10 ? 2 : 1)} ${u[i]}`;
-}
+function apiError(out) { const e = new Error(out.error); e.code = out.code; e.params = out.params; return e; }
 
 async function call(name, ...args) {
   let out;
@@ -208,20 +463,21 @@ async function call(name, ...args) {
   else {
     const res = await fetch("/api", { method: "POST", headers: { "Content-Type": "application/json", "X-Twinsweep-Token": TOKEN },
                                       body: JSON.stringify({ name, args }) });
-    if (!res.ok) throw new Error(`the app answered ${res.status}`);
+    if (!res.ok) { const e = new Error(`the app answered ${res.status}`); e.code = "http"; e.params = { status: res.status }; throw e; }
     out = await res.json();
   }
-  if (out.error) throw new Error(out.error);
+  if (out.error) throw apiError(out);
   return out.result;
 }
-async function pick(kind) {
+async function pickPath(kind) {
   const r = await window.pywebview.api[kind]();
-  if (r.error) throw new Error(r.error);
+  if (r.error) throw apiError(r);
   return r.result;
 }
+const errView = (id, e) => view(id, () => `<div class="err">${e.code === "http" ? esc(t("http", e.params)) : e.code === "cancelled" ? esc(t("cancelled")) : errHtml(e)}</div>`);
 
 // Start a background task and poll it until it ends.
-let runningJob = null;
+let runningJob = null, lastProgress = null;
 async function runJob(startName, args, onProgress) {
   const { job } = await call(startName, ...args);
   runningJob = job;
@@ -231,29 +487,47 @@ async function runJob(startName, args, onProgress) {
       const s = await call("job_status", job);
       if (onProgress) onProgress(s.progress);
       if (s.state === "done") return s.result;
-      if (s.state === "cancelled") throw new Error("Cancelled.");
-      if (s.state === "error") throw new Error(s.error);
+      if (s.state === "cancelled") { const e = new Error("Cancelled."); e.code = "cancelled"; throw e; }
+      if (s.state === "error") throw apiError(s);
     }
-  } finally { runningJob = null; }
+  } finally { runningJob = null; lastProgress = null; }
 }
 
-// -- tabs ----------------------------------------------------------------
+// -- tabs --------------------------------------------------------------------
 function show(tab) {
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === tab));
 }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
 
-// -- folders -------------------------------------------------------------
+// -- update check --------------------------------------------------------------
+let releaseUrl = null;
+$("upd-btn").onclick = async () => {
+  $("upd-btn").disabled = true;
+  view("upd", () => esc(t("upd.checking")));
+  try {
+    const r = await call("check_update");
+    releaseUrl = r.url;
+    if (r.status === "newer") view("upd", () => `${h("upd.newer", { v: r.latest, cur: r.current })} <a id="upd-open" role="link" tabindex="0">${esc(t("upd.open"))}</a>`);
+    else if (r.status === "current") view("upd", () => `<span class="ok">${h("upd.current", { v: r.current })}</span>`);
+    else view("upd", () => `<span class="warn">${esc(t(raw("upd." + r.reason) ? "upd." + r.reason : "upd.offline"))}</span>`);
+  } catch (e) { view("upd", () => `<span class="bad">${errHtml(e)}</span>`); }
+  finally { $("upd-btn").disabled = false; }
+};
+$("upd").addEventListener("click", async ev => {
+  if (ev.target.id !== "upd-open" || !releaseUrl) return;
+  try { await call("open_release", releaseUrl); } catch (e) { view("upd", () => `<span class="bad">${errHtml(e)}</span>`); }
+});
+$("upd").addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "upd-open") ev.target.click(); });
+
+// -- folders -------------------------------------------------------------------
 let folders = [];
-const remember = (k, v) => { try { localStorage.setItem("twinsweep." + k, v); } catch (_) {} };
-const recall = k => { try { return localStorage.getItem("twinsweep." + k); } catch (_) { return null; } };
-function drawFolders() {
+function drawFolders(save = true) {
   $("folders").innerHTML = folders.length
-    ? folders.map((f, i) => `<div class="folder"><span dir="auto">${esc(f)}</span><button title="Remove" data-rm="${i}">×</button></div>`).join("")
-    : `<div class="muted">No folder yet.</div>`;
+    ? folders.map((f, i) => `<div class="folder"><span dir="ltr">${esc(f)}</span><button title="${esc(t("f.remove"))}" aria-label="${esc(t("f.remove"))}" data-rm="${i}">×</button></div>`).join("")
+    : `<div class="muted">${esc(t("f.none"))}</div>`;
   $("folders").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { folders.splice(+b.dataset.rm, 1); drawFolders(); });
-  remember("folders", JSON.stringify(folders));
+  if (save) remember("folders", JSON.stringify(folders));
 }
 function addFolder(p) {
   p = (p || "").trim().replace(/^"|"$/g, "");
@@ -262,17 +536,20 @@ function addFolder(p) {
 }
 $("f-add").onclick = () => { addFolder($("f-path").value); $("f-path").value = ""; };
 $("f-path").onkeydown = e => { if (e.key === "Enter") $("f-add").click(); };
-$("f-pick").onclick = async () => { try { const p = await pick("pick_folder"); if (p) addFolder(p); } catch (e) { $("scan-err").textContent = e.message; } };
+$("f-pick").onclick = async () => { try { const p = await pickPath("pick_folder"); if (p) addFolder(p); } catch (e) { errView("scan-err", e); } };
 
-// -- scan ----------------------------------------------------------------
+// -- scan ----------------------------------------------------------------------
 let scanResult = null, choices = {}, shown = 0;
 const PAGE = 150;
-const PHASE = { "listing files": "Listing files", "quick check": "Comparing the first 64 KB", "full check": "Comparing full contents (SHA-256)", "moving": "Checking and moving", "moving back": "Moving back" };
 function showProgress(p) {
+  lastProgress = p;
   $("progress").hidden = false;
   const pct = p.total ? Math.round(100 * p.done / p.total) : 0;
   $("bar").style.width = (p.phase === "listing files" ? 5 : pct) + "%";
-  $("scan-msg").textContent = `${PHASE[p.phase] || p.phase}… ${p.phase === "listing files" ? plural(p.files, "file") + " found" : `${p.done.toLocaleString()} of ${p.total.toLocaleString()}`} · ${bytes(p.bytes)} read`;
+  const phase = raw("phase." + p.phase) ?? p.phase;
+  const count = p.phase === "listing files" ? t("prog.found", { files: num(p.files) })
+                                            : t("prog.of", { done: num(p.done), total: num(p.total) });
+  $("scan-msg").textContent = `${phase}… ${count} · ${t("prog.read", { b: bytes(p.bytes) })}`;
   $("current").textContent = p.current || "";
 }
 function busy(on) {
@@ -283,7 +560,7 @@ $("cancel").onclick = () => { if (runningJob) call("job_cancel", runningJob); };
 
 $("scan").onclick = async () => {
   if ($("f-path").value.trim()) { addFolder($("f-path").value); $("f-path").value = ""; }
-  $("scan-err").textContent = ""; $("m-out").innerHTML = ""; $("m-confirm").innerHTML = "";
+  view("scan-err", null); view("m-out", null); view("m-confirm", null); view("scan-msg", null);
   const kb = parseFloat($("o-min").value || "0");
   const options = { min_size: Math.max(0, Math.round((isNaN(kb) ? 0 : kb) * 1024)), include_hidden: $("o-hidden").checked,
                     skip_system: $("o-system").checked, skip_online_only: $("o-online").checked };
@@ -292,45 +569,45 @@ $("scan").onclick = async () => {
     scanResult = await runJob("scan_start", [folders, options], showProgress);
     choices = {};
     drawResults();
-    $("scan-msg").textContent = `Done in ${scanResult.seconds} s.`;
-  } catch (e) { $("scan-err").textContent = e.message; $("scan-msg").textContent = ""; }
+    const secs = scanResult.seconds;
+    view("scan-msg", () => esc(t("done.in", { s: secs })));
+  } catch (e) { errView("scan-err", e); view("scan-msg", null); }
   finally { busy(false); $("progress").hidden = true; }
 };
 
-const IGN = { hidden: "hidden", small: "smaller than the minimum", empty: "empty", links: "links or junctions (not followed)",
-              system_folders: "system or tool folders", online_only: "online-only cloud files", hard_links: "extra names of the same file (hard links)" };
-function drawResults() {
+const IGN = ["hidden", "small", "empty", "links", "system_folders", "online_only", "hard_links"];
+function drawResults(keepShown) {
   const r = scanResult;
   $("results").hidden = false;
-  $("t-files").textContent = r.files_scanned.toLocaleString();
-  $("t-groups").textContent = r.duplicate_groups.toLocaleString();
-  $("t-extra").textContent = r.duplicate_files.toLocaleString();
+  $("t-files").textContent = num(r.files_scanned);
+  $("t-groups").textContent = num(r.duplicate_groups);
+  $("t-extra").textContent = num(r.duplicate_files);
   $("t-wasted").textContent = bytes(r.wasted_bytes);
-  const ign = Object.entries(IGN).filter(([k]) => r.ignored[k]).map(([k, t]) => `${r.ignored[k].toLocaleString()} ${t}`);
-  $("ignored").textContent = ign.length ? "Not compared: " + ign.join(" · ") + "." : "";
+  const ign = IGN.filter(k => r.ignored[k]).map(k => t("ign.item", { n: num(r.ignored[k]), label: t("ign." + k) }));
+  $("ignored").textContent = ign.length ? t("ign.title", { list: ign.join(" · ") }) : "";
   $("skipped").innerHTML = r.ignored.skipped
-    ? `<details><summary class="warn">${plural(r.ignored.skipped, "item")} could not be read and were skipped</summary><ul>${
-        r.skipped.map(s => `<li><span dir="auto">${esc(s.path)}</span> <span class="muted">· ${esc(s.reason)}</span></li>`).join("")}</ul>${
-        r.ignored.skipped > r.skipped.length ? `<div class="muted">and ${(r.ignored.skipped - r.skipped.length).toLocaleString()} more</div>` : ""}</details>` : "";
-  $("rule").textContent = r.keep_rule;
+    ? `<details><summary class="warn">${esc(pt("skipped", r.ignored.skipped))}</summary><ul>${
+        r.skipped.map(s => `<li><span dir="ltr">${esc(s.path)}</span> <span class="muted">· ${reasonHtml(s)}</span></li>`).join("")}</ul>${
+        r.ignored.skipped > r.skipped.length ? `<div class="muted">${esc(t("and.more", { n: num(r.ignored.skipped - r.skipped.length) }))}</div>` : ""}</details>` : "";
+  const upto = keepShown ? shown : 0;
   $("groups").innerHTML = ""; shown = 0;
-  if (!r.groups.length) $("groups").innerHTML = `<div class="ok" style="margin-top:12px;font-weight:600">No duplicates found.</div>`;
-  moreGroups();
+  if (!r.groups.length) $("groups").innerHTML = `<div class="ok" style="margin-top:12px;font-weight:600">${esc(t("none.found"))}</div>`;
+  do moreGroups(); while (shown < upto);
   $("mover").hidden = !r.groups.length;
-  $("m-dest").value = r.default_destination;
+  if (!keepShown) $("m-dest").value = r.default_destination;
 }
 function keepOf(g) { return g.id in choices ? choices[g.id] : g.keep; }
 function groupHtml(g) {
   const keep = keepOf(g), on = keep !== null;
   const rows = g.files.map((f, i) => {
     const k = on && f.path === keep;
-    return `<tr class="${k ? "kept" : ""}"><td class="path"><span dir="auto">${esc(f.rel)}</span>${k ? `<span class="badge">keep</span>` : (on ? `<span class="badge move">move aside</span>` : "")}
-      <small dir="auto">${esc(f.path)}</small></td><td class="nowrap">${esc(f.modified)}</td>
-      <td class="nowrap">${k || !on ? "" : `<button class="btn small" data-keep="${i}">Keep this</button>`}</td></tr>`;
+    return `<tr class="${k ? "kept" : ""}"><td class="path"><span dir="ltr">${esc(f.rel)}</span>${k ? `<span class="badge">${esc(t("badge.keep"))}</span>` : (on ? `<span class="badge move">${esc(t("badge.move"))}</span>` : "")}
+      <small dir="ltr">${esc(f.path)}</small></td><td class="nowrap">${esc(when(f.mtime))}</td>
+      <td class="nowrap">${k || !on ? "" : `<button class="btn small" data-keep="${i}">${esc(t("keep.this"))}</button>`}</td></tr>`;
   }).join("");
-  return `<div class="ghead"><label class="check"><input type="checkbox" data-on ${on ? "checked" : ""}><span><b>${g.files.length} copies</b></span></label>
-      <span class="size">${bytes(g.size)} each · ${bytes(g.wasted)} wasted</span></div>
-    <table><tr><th>File</th><th>Modified</th><th></th></tr>${rows}</table>`;
+  return `<div class="ghead"><label class="check"><input type="checkbox" data-on ${on ? "checked" : ""}><span><b>${esc(pt("copies", g.files.length))}</b></span></label>
+      <span class="size">${esc(t("g.size", { each: bytes(g.size), wasted: bytes(g.wasted) }))}</span></div>
+    <table><colgroup><col><col class="c-date"><col class="c-act"></colgroup><tr><th>${esc(t("th.file"))}</th><th>${esc(t("th.modified"))}</th><th></th></tr>${rows}</table>`;
 }
 function drawGroup(el, g) {
   el.className = "group" + (keepOf(g) === null ? " off" : "");
@@ -345,71 +622,75 @@ function moreGroups() {
   }
   shown = Math.min(r.groups.length, shown + PAGE);
   $("more").innerHTML = shown < r.groups.length
-    ? `<button class="btn" id="more-btn">Show ${Math.min(PAGE, r.groups.length - shown)} more groups</button> <span class="muted">${shown} of ${r.groups.length} shown</span>` : "";
+    ? `<button class="btn" id="more-btn">${esc(t("more.btn", { n: num(Math.min(PAGE, r.groups.length - shown)) }))}</button> <span class="muted">${esc(t("more.shown", { a: num(shown), b: num(r.groups.length) }))}</span>` : "";
   if ($("more-btn")) $("more-btn").onclick = moreGroups;
 }
 
-// -- move ----------------------------------------------------------------
-$("m-pick").onclick = async () => { try { const p = await pick("pick_folder"); if (p) $("m-dest").value = p; } catch (e) { $("m-out").innerHTML = `<div class="err">${esc(e.message)}</div>`; } };
+// -- move ----------------------------------------------------------------------
+$("m-pick").onclick = async () => { try { const p = await pickPath("pick_folder"); if (p) $("m-dest").value = p; } catch (e) { errView("m-out", e); } };
 $("m-go").onclick = () => {
   if (!scanResult) return;
   let n = 0, size = 0;
   for (const g of scanResult.groups) if (keepOf(g) !== null) { n += g.files.length - 1; size += g.wasted; }
-  if (!n) { $("m-confirm").innerHTML = `<div class="err">Every group is unticked: nothing to move.</div>`; return; }
-  $("m-confirm").innerHTML = `<div class="confirm">Move <b>${plural(n, "file")}</b> (${bytes(size)}) into <bdi>${esc($("m-dest").value)}</bdi>?
-    Nothing is deleted, and the log there lets you undo it.
-    <div style="margin-top:10px"><button class="btn primary" id="m-yes">Yes, move ${plural(n, "file")}</button> <button class="btn" id="m-no">Not now</button></div></div>`;
-  $("m-no").onclick = () => $("m-confirm").innerHTML = "";
-  $("m-yes").onclick = doMove;
+  if (!n) { view("m-confirm", () => `<div class="err">${esc(t("m.none"))}</div>`); return; }
+  const dest = $("m-dest").value;
+  view("m-confirm", () => `<div class="confirm">${ph("m.confirm", n, { size: bytes(size), dest })}
+    ${esc(t("m.confirm.note"))}
+    <div style="margin-top:10px"><button class="btn primary" id="m-yes">${esc(pt("m.yes", n))}</button> <button class="btn" id="m-no">${esc(t("m.no"))}</button></div></div>`);
+  bindConfirm();
 };
+function bindConfirm() {
+  if (!$("m-yes")) return;
+  $("m-no").onclick = () => view("m-confirm", null);
+  $("m-yes").onclick = doMove;
+}
 async function doMove() {
-  $("m-confirm").innerHTML = ""; $("m-out").innerHTML = "";
+  view("m-confirm", null); view("m-out", null);
   busy(true);
   try {
     const r = await runJob("move_start", [choices, $("m-dest").value], showProgress);
-    $("m-out").innerHTML = `<div class="ok" style="margin-top:12px;font-weight:600">Moved ${plural(r.moved, "file")} (${bytes(r.bytes)}).</div>
-      <div class="note">Log: <bdi>${esc(r.log)}</bdi></div>${listOf(r.skipped, "file was", "files were", "not moved")}
-      <div class="note">Review the folder, then delete it yourself when you are sure. To undo, use the Undo tab with the log above. Scan again before moving more.</div>`;
+    view("m-out", () => `<div class="ok" style="margin-top:12px;font-weight:600">${esc(pt("m.done", r.moved, { size: bytes(r.bytes) }))}</div>
+      <div class="note">${h("m.log", { path: r.log })}</div>${listOf(r.skipped, "list.notmoved")}
+      <div class="note">${esc(t("m.after"))}</div>`);
     $("u-path").value = r.log;
     $("groups").innerHTML = ""; $("more").innerHTML = ""; scanResult = null;
-  } catch (e) { $("m-out").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
-  finally { busy(false); $("progress").hidden = true; $("scan-msg").textContent = ""; if (!scanResult) $("m-go").disabled = true; }
+  } catch (e) { errView("m-out", e); }
+  finally { busy(false); $("progress").hidden = true; view("scan-msg", null); if (!scanResult) $("m-go").disabled = true; }
 }
-function listOf(items, one, many, what) {
+function listOf(items, key) {
   if (!items || !items.length) return "";
-  return `<details open><summary class="warn">${items.length.toLocaleString()} ${items.length === 1 ? one : many} ${what}</summary><ul>${
-    items.map(s => `<li><span dir="auto">${esc(s.path)}</span> <span class="muted">· ${esc(s.reason)}</span></li>`).join("")}</ul></details>`;
+  return `<details open><summary class="warn">${esc(pt(key, items.length))}</summary><ul>${
+    items.map(s => `<li><span dir="ltr">${esc(s.path)}</span> <span class="muted">· ${reasonHtml(s)}</span></li>`).join("")}</ul></details>`;
 }
 
-// -- undo ----------------------------------------------------------------
-$("u-pick").onclick = async () => { try { const p = await pick("pick_log"); if (p) $("u-path").value = p; } catch (e) { $("u-out").innerHTML = `<div class="err">${esc(e.message)}</div>`; } };
+// -- undo ----------------------------------------------------------------------
+$("u-pick").onclick = async () => { try { const p = await pickPath("pick_log"); if (p) $("u-path").value = p; } catch (e) { errView("u-out", e); } };
 $("u-go").onclick = async () => {
-  $("u-out").innerHTML = `<div class="muted" style="margin-top:10px">Moving files back…</div>`;
+  view("u-out", () => `<div class="muted" style="margin-top:10px">${esc(t("u.busy"))}</div>`);
   busy(true);
   try {
     const r = await runJob("undo_start", [$("u-path").value]);
-    $("u-out").innerHTML = `<div class="${r.restored ? "ok" : "muted"}" style="margin-top:12px;font-weight:600">${plural(r.restored, "file")} moved back.</div>` +
-      listOf(r.conflicts, "file was", "files were", "left in the log folder (conflict)") +
-      listOf(r.missing, "file was", "files were", "not found") + listOf(r.errors, "file", "files", "failed");
-  } catch (e) { $("u-out").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    view("u-out", () => `<div class="${r.restored ? "ok" : "muted"}" style="margin-top:12px;font-weight:600">${esc(pt("u.done", r.restored))}</div>` +
+      listOf(r.conflicts, "list.conflicts") + listOf(r.missing, "list.missing") + listOf(r.errors, "list.errors"));
+  } catch (e) { errView("u-out", e); }
   finally { busy(false); }
 };
 
-// -- start ---------------------------------------------------------------
+// -- start ---------------------------------------------------------------------
+function initialLang() {
+  const saved = recall("lang");
+  if (saved === "en" || saved === "ar") return saved;
+  return (navigator.language || "").toLowerCase().startsWith("ar") ? "ar" : "en";
+}
+setLang(initialLang());
 async function start() {
   try {
-    const d = await call("defaults");
-    $("o-system-list").textContent = d.system_folders.join(", ") + ", and earlier twinsweep-moved folders.";
+    defaultsInfo = await call("defaults");
     const v = await call("versions"); $("ver").textContent = "· twinsweep " + v.twinsweep;
-  } catch (e) { document.querySelector("main").insertAdjacentHTML("afterbegin", `<div class="err">Could not start: ${esc(e.message)}</div>`); return; }
-  if (inWindow()) {
-    ["f-pick-wrap", "m-pick-wrap", "u-pick-wrap"].forEach(id => $(id).hidden = false);
-    $("f-hint").textContent = "Choose a folder, or type or paste its path. Add as many as you like.";
-  } else {
-    $("f-hint").textContent = "In the browser there is no folder picker: type or paste a folder path, then Add. Add as many as you like.";
-  }
+  } catch (e) { document.querySelector("main").insertAdjacentHTML("afterbegin", `<div class="err">${h("start.err", { err: safe(errHtml(e)) })}</div>`); return; }
+  if (inWindow()) ["f-pick-wrap", "m-pick-wrap", "u-pick-wrap"].forEach(id => $(id).hidden = false);
   try { folders = JSON.parse(recall("folders") || "[]"); if (!Array.isArray(folders)) folders = []; } catch (_) { folders = []; }
-  drawFolders();
+  setLang(LANG);
 }
 if (TOKEN && !TOKEN.startsWith("__")) start();
 else if (inWindow()) start();

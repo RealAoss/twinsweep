@@ -2,12 +2,16 @@
 
 Every function takes plain JSON values and returns a JSON-ready dict, so the
 same code serves the desktop window (pywebview) and the browser fallback
-(a local HTTP server). Nothing here touches the network.
+(a local HTTP server). The only network request is ``check_update``, made
+only when the person clicks "Check for updates".
 
 Nothing here deletes a file of yours either. Extra copies are moved into a
 folder, with a log that can move them back. The only removals are: the
 original of a file that was copied to another drive, after the copy's
 SHA-256 matched; and an unfinished copy that twinsweep itself just made.
+
+Messages for the person carry a stable ``code`` (and ``params``) next to the
+English text, so the window can show them in its own language.
 """
 
 from __future__ import annotations
@@ -17,11 +21,15 @@ import errno
 import hashlib
 import json
 import os
+import re
 import stat
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 import uuid
+import webbrowser
 
 from . import __version__
 
@@ -44,8 +52,85 @@ _ONLINE_ONLY = 0x1000 | 0x40000 | 0x400000
 _LINK_TAGS = {0xA0000003, 0xA000000C}
 
 
+REPO = "RealAoss/twinsweep"
+RELEASES_API = f"https://api.github.com/repos/{REPO}/releases/latest"
+RELEASES_PAGE = f"https://github.com/{REPO}/releases"
+_RELEASE_URL = re.compile(r"https://github\.com/RealAoss/twinsweep/releases(/[A-Za-z0-9._\-/]*)?")
+
+# Messages for the person, by stable code. The window translates the codes.
+ERRORS = {
+    "options_type": "options must be a dictionary",
+    "unknown_option": "unknown option: {name}",
+    "min_size_int": "the minimum size must be a whole number of bytes",
+    "min_size_negative": "the minimum size cannot be negative",
+    "folders_type": "folders must be a list of paths",
+    "not_folder": "not a folder: {path}",
+    "no_folders": "add at least one folder to scan",
+    "scan_first": "scan first: there are no duplicates to move",
+    "choices_type": "choices must map a group to the file to keep",
+    "keep_not_in_group": "the file to keep is not in group {group}",
+    "all_left_alone": "every group is set to be left alone: nothing to move",
+    "dest_is_file": "the destination is a file, not a folder: {path}",
+    "log_exists": ("that folder already holds a twinsweep-log.json from an earlier move; "
+                   "choose another folder so that log is kept"),
+    "dest_create": "could not create the destination folder: {err}",
+    "log_missing": "no log found at {path}",
+    "log_unreadable": "the log could not be read: {err}",
+    "not_a_log": "this is not a twinsweep log",
+    "busy": "another task is still running: wait for it or cancel it",
+    "unknown_task": "that task is not known (the app may have restarted)",
+    "bad_url": "only the twinsweep release page can be opened",
+    "unknown_call": "unknown call '{name}'",
+    "args_type": "arguments must be a list",
+    "bad_args": "bad arguments for {name}: {err}",
+    "internal": "{err}",
+}
+
+# Why a file was skipped or left in place (scan, move, undo).
+REASONS = {
+    "os": "{err}",
+    "folder_unreadable": "folder could not be opened: {err}",
+    "changed_during_scan": "changed during the scan",
+    "keep_changed": "the copy to keep {why}; group left alone",
+    "extra_changed": "not moved: it {why}",
+    "target_exists": "not moved: something already exists at {target}",
+    "copied_not_removed": "copied to {target}, but the original could not be removed: {err}",
+    "move_failed": "not moved: {err}",
+    "entry_incomplete": "a log entry is incomplete",
+    "entry_outside": "the log entry points outside its folder; ignored",
+    "never_removed": "the original was never removed (copy only); nothing to undo",
+    "already_back": "already back in place",
+    "not_found_at": "not found at {target}",
+    "original_taken": "a file already exists at the original path; left where it is",
+}
+WHY = {
+    "gone": "is no longer there",
+    "uncheckable": "cannot be checked ({err})",
+    "not_file": "is no longer a plain file",
+    "size_changed": "changed since the scan (different size)",
+    "content_changed": "changed since the scan (different content)",
+    "unreadable": "cannot be read ({err})",
+}
+
+
 class UserError(ValueError):
-    """A message meant for the person using the app."""
+    """A message meant for the person using the app, with a stable code."""
+
+    def __init__(self, code: str, **params) -> None:
+        self.code, self.params = code, {k: str(v) for k, v in params.items()}
+        super().__init__(ERRORS[code].format(**self.params))
+
+
+def _item(path: str, code: str, **params) -> dict:
+    """One skipped or refused file: English reason plus code and params."""
+    p = {k: str(v) for k, v in params.items()}
+    words = dict(p)
+    if "why" in p:
+        words["why"] = WHY[p["why"]].format(err=p.get("err", ""))
+    out = {"path": path, "reason": REASONS[code].format(**words), "code": code}
+    if p:
+        out["params"] = p
+    return out
 
 
 class Cancelled(Exception):
@@ -209,17 +294,17 @@ def _options(opts) -> dict:
     o = dict(DEFAULT_OPTIONS)
     if opts:
         if not isinstance(opts, dict):
-            raise UserError("options must be a dictionary")
+            raise UserError("options_type")
         unknown = set(opts) - set(o)
         if unknown:
-            raise UserError(f"unknown option: {sorted(unknown)[0]}")
+            raise UserError("unknown_option", name=sorted(unknown)[0])
         o.update(opts)
     try:
         o["min_size"] = int(o["min_size"])
     except (TypeError, ValueError):
-        raise UserError("the minimum size must be a whole number of bytes") from None
+        raise UserError("min_size_int") from None
     if o["min_size"] < 0:
-        raise UserError("the minimum size cannot be negative")
+        raise UserError("min_size_negative")
     for k in ("include_hidden", "skip_system", "skip_online_only"):
         o[k] = bool(o[k])
     return o
@@ -229,7 +314,7 @@ def _roots(folders) -> list[str]:
     if isinstance(folders, str):
         folders = [folders]
     if not isinstance(folders, list):
-        raise UserError("folders must be a list of paths")
+        raise UserError("folders_type")
     roots, seen = [], set()
     for f in folders:
         f = str(f or "").strip().strip('"')
@@ -237,13 +322,13 @@ def _roots(folders) -> list[str]:
             continue
         p = os.path.abspath(os.path.expanduser(f))
         if not os.path.isdir(p):
-            raise UserError(f"not a folder: {f}")
+            raise UserError("not_folder", path=f)
         key = os.path.normcase(p)
         if key not in seen:
             seen.add(key)
             roots.append(p)
     if not roots:
-        raise UserError("add at least one folder to scan")
+        raise UserError("no_folders")
     # A folder inside another chosen folder would be scanned twice.
     return [r for r in roots if not any(o is not r and _inside(r, o) for o in roots)]
 
@@ -282,10 +367,10 @@ def _is_hidden(name: str, st: os.stat_result) -> bool:
     return name.startswith(".") or bool(getattr(st, "st_file_attributes", 0) & _HIDDEN)
 
 
-def _skip(skipped: list, counter: dict, path: str, reason: str) -> None:
+def _skip(skipped: list, counter: dict, item: dict) -> None:
     counter["skipped"] += 1
     if len(skipped) < MAX_SKIPPED:
-        skipped.append({"path": path, "reason": reason})
+        skipped.append(item)
 
 
 def _list_files(roots, o, progress, ignored, skipped) -> list[dict]:
@@ -299,13 +384,13 @@ def _list_files(roots, o, progress, ignored, skipped) -> list[dict]:
                 with os.scandir(folder) as it:
                     entries = list(it)
             except OSError as exc:
-                _skip(skipped, ignored, folder, f"folder could not be opened: {_reason(exc)}")
+                _skip(skipped, ignored, _item(folder, "folder_unreadable", err=_reason(exc)))
                 continue
             for e in entries:
                 try:
                     st = e.stat(follow_symlinks=False)
                 except OSError as exc:
-                    _skip(skipped, ignored, e.path, _reason(exc))
+                    _skip(skipped, ignored, _item(e.path, "os", err=_reason(exc)))
                     continue
                 if _is_link(e, st):
                     ignored["links"] += 1
@@ -369,7 +454,7 @@ def scan(folders, options=None, progress: Progress | None = None) -> dict:
             try:
                 st = os.stat(f["path"], follow_symlinks=False)
             except OSError as exc:
-                _skip(skipped, ignored, f["path"], _reason(exc))
+                _skip(skipped, ignored, _item(f["path"], "os", err=_reason(exc)))
                 continue
             ident = (st.st_dev, st.st_ino) if st.st_ino else None
             if ident is not None and ident in seen:
@@ -390,10 +475,10 @@ def scan(folders, options=None, progress: Progress | None = None) -> dict:
         try:
             digest, n = _sha256(f["path"], progress, limit=QUICK_BYTES)
         except OSError as exc:
-            _skip(skipped, ignored, f["path"], _reason(exc))
+            _skip(skipped, ignored, _item(f["path"], "os", err=_reason(exc)))
         else:
             if n != min(f["size"], QUICK_BYTES):
-                _skip(skipped, ignored, f["path"], "changed during the scan")
+                _skip(skipped, ignored, _item(f["path"], "changed_during_scan"))
             else:
                 f["quick"] = digest
                 if f["size"] <= QUICK_BYTES:
@@ -411,10 +496,10 @@ def scan(folders, options=None, progress: Progress | None = None) -> dict:
         try:
             digest, n = _sha256(f["path"], progress)
         except OSError as exc:
-            _skip(skipped, ignored, f["path"], _reason(exc))
+            _skip(skipped, ignored, _item(f["path"], "os", err=_reason(exc)))
         else:
             if n != f["size"]:
-                _skip(skipped, ignored, f["path"], "changed during the scan")
+                _skip(skipped, ignored, _item(f["path"], "changed_during_scan"))
             else:
                 f["sha256"] = digest
         progress.done += 1
@@ -458,24 +543,24 @@ def scan(folders, options=None, progress: Progress | None = None) -> dict:
 
 # -- moving extras aside ---------------------------------------------------------
 
-def _still_same(path: str, size: int, sha: str, progress: Progress | None = None) -> str | None:
-    """None when the file still has this size and SHA-256, else why not."""
+def _still_same(path: str, size: int, sha: str, progress: Progress | None = None) -> dict | None:
+    """None when the file still has this size and SHA-256, else why not (a WHY code)."""
     try:
         st = os.stat(path, follow_symlinks=False)
     except FileNotFoundError:
-        return "is no longer there"
+        return {"why": "gone"}
     except OSError as exc:
-        return f"cannot be checked ({_reason(exc)})"
+        return {"why": "uncheckable", "err": _reason(exc)}
     if not stat.S_ISREG(st.st_mode):
-        return "is no longer a plain file"
+        return {"why": "not_file"}
     if st.st_size != size:
-        return "changed since the scan (different size)"
+        return {"why": "size_changed"}
     try:
         digest, _ = _sha256(path, progress)
     except OSError as exc:
-        return f"cannot be read ({_reason(exc)})"
+        return {"why": "unreadable", "err": _reason(exc)}
     if digest != sha:
-        return "changed since the scan (different content)"
+        return {"why": "content_changed"}
     return None
 
 
@@ -487,11 +572,11 @@ def move_extras(scan_result: dict, choices=None, dest: str | None = None,
     ``None``/``""`` to leave that whole group alone.
     """
     if not scan_result or not scan_result.get("groups"):
-        raise UserError("scan first: there are no duplicates to move")
+        raise UserError("scan_first")
     progress = progress or Progress()
     choices = choices or {}
     if not isinstance(choices, dict):
-        raise UserError("choices must map a group to the file to keep")
+        raise UserError("choices_type")
     roots = scan_result["roots"]
     plan = []
     for g in scan_result["groups"]:
@@ -501,24 +586,23 @@ def move_extras(scan_result: dict, choices=None, dest: str | None = None,
             if not keep:
                 continue
             if keep not in [f["path"] for f in g["files"]]:
-                raise UserError(f"the file to keep is not in group {g['id']}")
+                raise UserError("keep_not_in_group", group=g["id"])
         plan.append((g, keep, [f for f in g["files"] if f["path"] != keep]))
     if not plan:
-        raise UserError("every group is set to be left alone: nothing to move")
+        raise UserError("all_left_alone")
 
     dest = os.path.abspath(os.path.expanduser(str(dest or "").strip().strip('"')
                                               or default_destination(roots)))
     if os.path.exists(dest) and not os.path.isdir(dest):
-        raise UserError(f"the destination is a file, not a folder: {dest}")
+        raise UserError("dest_is_file", path=dest)
     log_path = os.path.join(dest, LOG_NAME)
     if os.path.lexists(log_path):
-        raise UserError("that folder already holds a twinsweep-log.json from an earlier move; "
-                        "choose another folder so that log is kept")
+        raise UserError("log_exists")
     labels = _root_labels(roots)
     try:
         os.makedirs(dest, exist_ok=True)
     except OSError as exc:
-        raise UserError(f"could not create the destination folder: {_reason(exc)}") from None
+        raise UserError("dest_create", err=_reason(exc)) from None
 
     log = {"app": "twinsweep", "version": __version__, "started": _now(), "finished": None,
            "destination": dest, "roots": roots, "keep_rule": KEEP_RULE, "entries": []}
@@ -533,7 +617,7 @@ def move_extras(scan_result: dict, choices=None, dest: str | None = None,
             why = _still_same(keep, g["size"], g["sha256"], progress)
             if why:
                 for f in extras:
-                    skipped.append({"path": f["path"], "reason": f"the copy to keep {why}; group left alone"})
+                    skipped.append(_item(f["path"], "keep_changed", **why))
                 progress.done += len(extras)
                 continue
             for f in extras:
@@ -542,17 +626,17 @@ def move_extras(scan_result: dict, choices=None, dest: str | None = None,
                 progress.done += 1
                 why = _still_same(f["path"], g["size"], g["sha256"], progress)
                 if why:
-                    skipped.append({"path": f["path"], "reason": f"not moved: it {why}"})
+                    skipped.append(_item(f["path"], "extra_changed", **why))
                     continue
                 rel = os.path.relpath(f["path"], roots[f["root"]])
                 target = os.path.normpath(os.path.join(dest, labels[f["root"]], rel))
                 if os.path.lexists(target):
-                    skipped.append({"path": f["path"], "reason": f"not moved: something already exists at {target}"})
+                    skipped.append(_item(f["path"], "target_exists", target=target))
                     continue
                 try:
                     method = _move_file(f["path"], target, g["sha256"])
                 except FileExistsError:
-                    skipped.append({"path": f["path"], "reason": f"not moved: something already exists at {target}"})
+                    skipped.append(_item(f["path"], "target_exists", target=target))
                     continue
                 except OSError as exc:
                     if os.path.lexists(f["path"]) and os.path.lexists(target):
@@ -562,10 +646,9 @@ def move_extras(scan_result: dict, choices=None, dest: str | None = None,
                                                "sha256": g["sha256"], "size": g["size"], "kept": keep,
                                                "method": "copy", "original_removed": False})
                         _write_json(log_path, log)
-                        skipped.append({"path": f["path"], "reason":
-                                        f"copied to {target}, but the original could not be removed: {_reason(exc)}"})
+                        skipped.append(_item(f["path"], "copied_not_removed", target=target, err=_reason(exc)))
                     else:
-                        skipped.append({"path": f["path"], "reason": f"not moved: {_reason(exc)}"})
+                        skipped.append(_item(f["path"], "move_failed", err=_reason(exc)))
                     continue
                 log["entries"].append({"original": f["path"], "moved_to": target,
                                        "moved_to_relative": os.path.relpath(target, dest),
@@ -594,11 +677,11 @@ def undo(log_path: str, progress: Progress | None = None) -> dict:
         with open(log_path, encoding="utf-8") as fh:
             log = json.load(fh)
     except FileNotFoundError:
-        raise UserError(f"no log found at {log_path}") from None
+        raise UserError("log_missing", path=log_path) from None
     except (OSError, ValueError) as exc:
-        raise UserError(f"the log could not be read: {exc}") from None
+        raise UserError("log_unreadable", err=exc) from None
     if not isinstance(log, dict) or log.get("app") != "twinsweep" or not isinstance(log.get("entries"), list):
-        raise UserError("this is not a twinsweep log")
+        raise UserError("not_a_log")
     base = os.path.dirname(log_path)
     restored, conflicts, missing, errors = [], [], [], []
     progress.stage("moving back", len(log["entries"]))
@@ -608,29 +691,29 @@ def undo(log_path: str, progress: Progress | None = None) -> dict:
         try:
             original, rel = str(e["original"]), str(e["moved_to_relative"])
         except (KeyError, TypeError):
-            errors.append({"path": "?", "reason": "a log entry is incomplete"})
+            errors.append(_item("?", "entry_incomplete"))
             continue
         current = os.path.normpath(os.path.join(base, rel))
         progress.current = current
         if not os.path.isabs(original) or not _inside(current, base) or os.path.isabs(rel):
-            errors.append({"path": original, "reason": "the log entry points outside its folder; ignored"})
+            errors.append(_item(original, "entry_outside"))
             continue
         if not e.get("original_removed", True):
-            conflicts.append({"path": original, "reason": "the original was never removed (copy only); nothing to undo"})
+            conflicts.append(_item(original, "never_removed"))
             continue
         if not os.path.lexists(current):
             if os.path.lexists(original):
-                missing.append({"path": original, "reason": "already back in place"})
+                missing.append(_item(original, "already_back"))
             else:
-                missing.append({"path": original, "reason": f"not found at {current}"})
+                missing.append(_item(original, "not_found_at", target=current))
             continue
         if os.path.lexists(original):
-            conflicts.append({"path": original, "reason": "a file already exists at the original path; left where it is"})
+            conflicts.append(_item(original, "original_taken"))
             continue
         try:
             _move_file(current, original, None)
         except OSError as exc:
-            errors.append({"path": original, "reason": _reason(exc)})
+            errors.append(_item(original, "os", err=_reason(exc)))
             continue
         restored.append(original)
     progress.stage("done")
@@ -648,7 +731,7 @@ class Job:
         self.id = uuid.uuid4().hex[:12]
         self.cancel = threading.Event()
         self.progress = Progress(self.cancel)
-        self.state, self.result, self.error = "running", None, None
+        self.state, self.result, self.error, self.code, self.params = "running", None, None, None, None
         self._fn, self._args, self._on_done = fn, args, on_done
         self.thread = threading.Thread(target=self._run, daemon=True)
         self.thread.start()
@@ -662,9 +745,10 @@ class Job:
         except Cancelled:
             self.state = "cancelled"
         except UserError as exc:
-            self.state, self.error = "error", str(exc)
+            self.state, self.error, self.code, self.params = "error", str(exc), exc.code, exc.params
         except Exception as exc:  # a bug must not leave the window waiting forever
-            self.state, self.error = "error", f"{type(exc).__name__}: {exc}"
+            self.state, self.error, self.code = "error", f"{type(exc).__name__}: {exc}", "internal"
+            self.params = {"err": self.error}
 
     def status(self) -> dict:
         out = {"id": self.id, "state": self.state, "progress": self.progress.snapshot()}
@@ -672,6 +756,7 @@ class Job:
             out["result"] = self.result
         if self.error:
             out["error"] = self.error
+            out["code"], out["params"] = self.code, self.params or {}
         return out
 
 
@@ -693,6 +778,8 @@ class Api:
             "undo_start": self.undo_start,
             "job_status": self.job_status,
             "job_cancel": self.job_cancel,
+            "check_update": check_update,
+            "open_release": open_release,
         }
 
     # synchronous calls (used by tests and the smoke test)
@@ -709,7 +796,7 @@ class Api:
     def _start(self, fn, args, on_done=None) -> dict:
         with self._lock:
             if any(j.state == "running" for j in self.jobs.values()):
-                raise UserError("another task is still running: wait for it or cancel it")
+                raise UserError("busy")
             job = Job(fn, args, on_done)
             self.jobs = {job.id: job}
         return {"job": job.id}
@@ -724,7 +811,7 @@ class Api:
 
     def move_start(self, choices=None, dest=None) -> dict:
         if not self.last_scan:
-            raise UserError("scan first: there are no duplicates to move")
+            raise UserError("scan_first")
         snapshot, self.last_scan = self.last_scan, None
         return self._start(move_extras, (snapshot, choices, dest))
 
@@ -734,7 +821,7 @@ class Api:
     def job_status(self, job_id) -> dict:
         job = self.jobs.get(job_id)
         if job is None:
-            raise UserError("that task is not known (the app may have restarted)")
+            raise UserError("unknown_task")
         return job.status()
 
     def job_cancel(self, job_id) -> dict:
@@ -745,19 +832,21 @@ class Api:
 
     def dispatch(self, name: str, args) -> dict:
         """Run one call; errors come back as ``{"error": message}``."""
-        fn = self._table.get(name)
-        if fn is None:
-            return {"error": f"unknown call {name!r}"}
-        if not isinstance(args, list):
-            return {"error": "arguments must be a list"}
         try:
-            return {"result": fn(*args)}
+            fn = self._table.get(name)
+            if fn is None:
+                raise UserError("unknown_call", name=name)
+            if not isinstance(args, list):
+                raise UserError("args_type")
+            try:
+                return {"result": fn(*args)}
+            except TypeError as exc:
+                raise UserError("bad_args", name=name, err=exc) from None
         except UserError as exc:
-            return {"error": str(exc)}
-        except TypeError as exc:
-            return {"error": f"bad arguments for {name}: {exc}"}
+            return {"error": str(exc), "code": exc.code, "params": exc.params}
         except Exception as exc:  # a bug must not close the window
-            return {"error": f"{type(exc).__name__}: {exc}"}
+            err = f"{type(exc).__name__}: {exc}"
+            return {"error": err, "code": "internal", "params": {"err": err}}
 
 
 def defaults() -> dict:
@@ -767,3 +856,59 @@ def defaults() -> dict:
 
 def versions() -> dict:
     return {"twinsweep": __version__, "python": sys.version.split()[0]}
+
+
+# -- update check ------------------------------------------------------------------
+
+def _version_tuple(text) -> tuple[int, ...] | None:
+    """(0, 2, 0) from "v0.2.0" or "0.2.0"; None when it is not a version."""
+    m = re.fullmatch(r"\s*v?(\d+(?:\.\d+){0,3})(?:[-+.][0-9A-Za-z.\-+]*)?\s*", str(text or ""))
+    if not m:
+        return None
+    parts = [int(x) for x in m.group(1).split(".")]
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts)
+
+
+def check_update() -> dict:
+    """Ask GitHub for the latest release. Runs only when the person clicks.
+
+    Never raises: problems come back as ``{"status": "error", "reason": ...}``
+    with reason ``offline``, ``rate_limited``, ``no_release`` or ``bad_response``.
+    """
+    current = __version__
+    out = {"current": current, "url": RELEASES_PAGE + "/latest"}
+    req = urllib.request.Request(RELEASES_API, headers={
+        "User-Agent": f"twinsweep/{__version__}", "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as res:
+            raw = res.read(1_000_000)
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        reason = {403: "rate_limited", 429: "rate_limited", 404: "no_release"}.get(exc.code, "bad_response")
+        return {**out, "status": "error", "reason": reason}
+    except Exception:  # URLError, timeout, no network, proxy trouble ...
+        return {**out, "status": "error", "reason": "offline"}
+    try:
+        data = json.loads(raw.decode("utf-8"))
+        tag = str(data["tag_name"]).strip()
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {**out, "status": "error", "reason": "bad_response"}
+    latest = _version_tuple(tag)
+    if latest is None:
+        return {**out, "status": "error", "reason": "bad_response"}
+    url = data.get("html_url")
+    if isinstance(url, str) and _RELEASE_URL.fullmatch(url):
+        out["url"] = url
+    newer = latest > (_version_tuple(current) or (0, 0, 0))
+    return {**out, "status": "newer" if newer else "current", "latest": tag[1:] if tag[:1] in "vV" else tag}
+
+
+def open_release(url) -> dict:
+    """Open a twinsweep release page in the default browser; nothing else."""
+    url = str(url or "")
+    if not _RELEASE_URL.fullmatch(url):
+        raise UserError("bad_url")
+    webbrowser.open(url)
+    return {"opened": url}
