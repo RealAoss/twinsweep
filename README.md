@@ -128,11 +128,23 @@ and the macOS app on a Mac. Run the tests with
 
 ## Privacy
 
+This program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or
+operating it.
+
 twinsweep makes no network connections. It reads the folders you choose,
 on this computer only, and writes only the destination folder and its log.
 Scan results stay in memory and are gone when you close the window. The
 list of folders you added may be remembered in the page's local storage, on
 this computer, so it is there next time.
+
+## Uninstall
+
+twinsweep is not installed into the system and changes no system settings.
+
+- **Windows:** delete `twinsweep-windows.exe`.
+- **macOS:** drag `twinsweep.app` from Applications to the Trash.
+- **From source:** `pip uninstall twinsweep`.
 
 ## License
 
