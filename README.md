@@ -82,6 +82,10 @@ From the [latest release](https://github.com/RealAoss/twinsweep/releases/latest)
   SmartScreen may say it protected your PC, because the app is not signed:
   choose *More info*, then *Run anyway*. The window uses Microsoft Edge
   WebView2, which Windows 10 and 11 already have.
+  If **Smart App Control** is on (Windows 11: *Windows Security → App &
+  browser control*), it blocks unsigned apps outright and offers no
+  *Run anyway*. The app is not code-signed yet, so with Smart App Control
+  on, use [Run from source](#run-from-source) instead.
 - **macOS (Apple silicon, M1 and later):** `twinsweep-macos-apple-silicon.zip`.
 - **macOS (Intel):** `twinsweep-macos-intel.zip`.
 
