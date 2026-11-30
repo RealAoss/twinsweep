@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "twinsweep"
+dynamic = ["version"]
+description = "A desktop app that finds duplicate files by content and moves the extra copies into a folder you can review, with a log to undo. Never deletes."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "twinsweep contributors" }]
+keywords = ["desktop", "duplicate-files", "dedupe", "sha256", "file-management", "arabic"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: MacOS X",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: English",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: System :: Filesystems",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.optional-dependencies]
+window = ["pywebview>=5"]
+
+[project.urls]
+Homepage = "https://github.com/RealAoss/twinsweep"
+Source = "https://github.com/RealAoss/twinsweep"
+Issues = "https://github.com/RealAoss/twinsweep/issues"
+Changelog = "https://github.com/RealAoss/twinsweep/blob/main/CHANGELOG.md"
+
+[project.scripts]
+twinsweep = "twinsweep.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+twinsweep = ["ui/*.html"]
+
+[tool.setuptools.dynamic]
+version = { attr = "twinsweep.__version__" }
